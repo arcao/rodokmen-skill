@@ -52,13 +52,16 @@ export function dumOsoby(slug) {
 /** Povolání osoby podle skupin (s rokem prvního faktu, který ho uvádí). */
 const skupiny = sestavSkupiny(config?.povolani);
 export function povolani(p) {
-  const { rows } = trid([{ slug: p.slug, facts: p.facts }], skupiny);
+  // fakty, které začínají rokem nebo popisují vojenskou službu, nejsou povolání („1931 zvolen do obecního zastupitelstva“)
+  const facts = p.facts.filter((x) => !/^(\d{4}\b|italský|v legiích|odveden)/i.test(x));
+  const { rows } = trid([{ slug: p.slug, facts }], skupiny);
   const out = [];
   for (const r of rows) {
-    const f = p.facts.find((x) => !/^[*†×⚭]/.test(x) && r.rx.test(x));
+    const rx = new RegExp(r.rx.source, r.rx.flags.replace(/[gy]/g, ''));   // rx ze skupin může mít příznak g (test() by pak měnil lastIndex)
+    const f = facts.find((x) => !/^[*†×⚭]/.test(x) && rx.test(x));
     // zobrazí se slovo z faktu („učitel“), ne název celé skupiny; povolání bez skupiny má název podle textu
-    const slovo = (f && f.match(r.rx)?.[0]?.trim().toLocaleLowerCase('cs')) || r.name.toLocaleLowerCase('cs');
-    const y = f?.match(/(1[4-9]\d\d)/)?.[1];
+    const slovo = (f && f.match(rx)?.[0]?.trim().toLocaleLowerCase('cs')) || r.name.toLocaleLowerCase('cs');
+    const y = f?.match(/\b(1[4-9]\d\d)\b/)?.[1];
     const t = y ? `${slovo} (${y})` : slovo;
     if (!out.includes(t)) out.push(t);
   }
