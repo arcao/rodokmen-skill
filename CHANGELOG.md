@@ -6,6 +6,12 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Nepublikováno
+
+**Statistiky** mají další části: jak se měla povolání po stoletích, věkový rozdíl manželů, jak daleko si předci brali
+partnera (vzdálenost rodných obcí, tabulka po stoletích), věk rodičů podle století a nejpočetnější rodiny. Části se
+ukážou jen tehdy, když mají dost údajů. Po aktualizaci projektu (`novy_projekt.py`) je dostanete automaticky.
+
 ## 0.12.1 – 2. 12. 2026
 
 Opravná verze **exportu do GEDCOM** (MyHeritage, Gramps) a jednotný zápis faktů. Do místa události se dostávalo

@@ -33,6 +33,13 @@ const extremes = (rows, n = 3) => {
 const nM = (r) => r.M.length + r.F.length;
 
 const prof = S.professions();
+const profCent = S.professionsByCentury();
+const gaps = S.spouseGap();
+const dist = S.marriageDistances();
+const parentCent = S.parentAgeByCentury();
+const bigFam = S.biggestFamilies();
+const CENT = (c) => `${c}. století`;
+const medianCs = (a) => { const m = S.median(a); return m === null ? '–' : cs(Math.round(m * 10) / 10); };
 const wedAge = S.ageAtMarriage();
 const wedExt = extremes(wedAge);
 const wm = S.weddingMonths();
@@ -57,6 +64,8 @@ const topMonths = wm.mon.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]);
 const show = {
   profese: prof.known >= MIN,
   svatba: wedAge.M.length >= MIN && wedAge.F.length >= MIN,
+  rozdil: gaps.length >= MIN,
+  vzdalenost: dist.length >= MIN,
   kdy: wm.n >= MIN,
   rodice: parentAge.M.length >= MIN && parentAge.F.length >= MIN,
   deti: kids.length >= MIN,
@@ -66,7 +75,7 @@ const show = {
   obce: villages.length >= 2,
 };
 const toc = [
-  ['profese', 'Čím se živili'], ['svatba', 'Věk při svatbě'], ['kdy', 'Kdy se brali'], ['rodice', 'Věk rodičů'], ['deti', 'Děti v rodině'],
+  ['profese', 'Čím se živili'], ['svatba', 'Věk při svatbě'], ['rozdil', 'Věkový rozdíl manželů'], ['vzdalenost', 'Jak daleko si brali partnera'], ['kdy', 'Kdy se brali'], ['rodice', 'Věk rodičů'], ['deti', 'Děti v rodině'],
   ['zivot', 'Délka života'], ['jmena', 'Jména'], ['domy', 'Rodové domy'], ['obce', 'Rodové obce'], ['zname', 'Kolik předků známe'],
 ].filter(([id]) => id === 'zname' || show[id]);
 ---
@@ -81,6 +90,16 @@ const toc = [
   <h2 id="profese">Čím se živili</h2>
   <p>Povolání známe u {prof.known} předků – z matrik (u sňatku, u křtu dítěte), ze sčítání lidu a od rodiny. Kdo měl víc živností, počítá se ve všech skupinách. Skupiny jsou hrubé, třeba „sedlák“ a „rolník“ jsou spolu (matriky píšou česky, německy i latinsky, rozpoznají se všechny tři). Povolání, které žádná skupina nezná, má řádek sama za sebe.</p>
   <Hist rows={prof.rows.map((r) => ({ label: r.name, vals: [r.people.length], who: r.people }))} labelW="min(13rem, 42%)" />
+  {profCent.stol.length >= 2 && profCent.rows.length >= 2 && <>
+  <h3>Jak se obživa měnila</h3>
+  <p class="small muted">Podle století narození (u koho není rok narození, podle úmrtí). Kdo měl víc živností, počítá se ve všech skupinách.</p>
+  <div class="table-box"><table class="stat-table">
+    <thead><tr><th>povolání</th>{profCent.stol.map((c) => <th>{CENT(c)}</th>)}</tr></thead>
+    <tbody>
+      {profCent.rows.map((r) => <tr><td>{r.name}</td>{profCent.stol.map((c) => <td>{r.byCent[c] ?? ''}</td>)}</tr>)}
+    </tbody>
+  </table></div>
+  </>}
   </>}
 
   {show.svatba && <>
@@ -89,6 +108,25 @@ const toc = [
   <Hist rows={buckets(wedAge, 15, 55, 5)} series={SER_MF} />
   <p class="small">Nejmladší: {wedExt.low.map((r, i) => <>{i > 0 && ', '}<PersonLink slug={r.p.slug} /> ({r.age})</>)}. Nejstarší: {wedExt.high.map((r, i) => <>{i > 0 && ', '}<PersonLink slug={r.p.slug} /> ({r.age})</>)}.</p>
   <p class="small muted">Věk je rozdíl roků (u zapsaného úplného data narození přesně), proto může o rok kolísat. Počítá se sňatek, o kterém máme datum – nemusí být první.</p>
+  </>}
+
+  {show.rozdil && <>
+  <h2 id="rozdil">Věkový rozdíl manželů</h2>
+  <p>U {gaps.length} manželských párů známe rok narození obou. Muž byl v průměru o {cs(avg(gaps.map((g) => g.gap)))} let starší než žena; u {gaps.filter((g) => g.gap < 0).length} párů ({Math.round((gaps.filter((g) => g.gap < 0).length / gaps.length) * 100)} %) byla žena starší než muž. Nejčastější rozdíl: {(() => { const c = {}; gaps.forEach((g) => { c[g.gap] = (c[g.gap] || 0) + 1; }); const t = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return `${t[0]} ${Math.abs(t[0]) === 1 ? 'rok' : 'let'} (${t[1]}×)`; })()}.</p>
+  <Hist rows={(() => { const out = []; for (let a = -10; a <= 20; a += 2) { const m = gaps.filter((g) => Math.max(-10, Math.min(22, g.gap)) >= a && Math.max(-10, Math.min(22, g.gap)) < a + 2); out.push({ label: a === -10 ? '−10 a méně' : a === 20 ? '20 a více' : `${a}`, vals: [m.length], who: m.map((g) => g.m.father.slug) }); } return out; })()} />
+  <p class="small muted">Hodnota je rozdíl roků narození: kladná = muž starší, záporná = žena starší.</p>
+  </>}
+
+  {show.vzdalenost && <>
+  <h2 id="vzdalenost">Jak daleko si brali partnera</h2>
+  <p>Vzdušná čára mezi rodnými obcemi ženicha a nevěsty u {dist.length} párů, kde známe obě. Polovina párů se vzala do <strong>{medianCs(dist.map((d) => d.km))} km</strong> od sebe, {Math.round((dist.filter((d) => d.same).length / dist.length) * 100)} % ze stejné obce. Vzdálenost je jen přibližná (podle obcí z mapy).</p>
+  <Hist rows={[['stejná obec', 0, 0], ['do 5 km', 0.001, 5], ['5–10 km', 5, 10], ['10–20 km', 10, 20], ['20–50 km', 20, 50], ['50–100 km', 50, 100], ['přes 100 km', 100, 1e9]].map(([label, lo, hi]) => { const m = dist.filter((d) => (lo === 0 && hi === 0 ? d.same : !d.same && d.km >= lo && d.km < hi)); return { label, vals: [m.length], who: m.map((d) => d.father.slug) }; })} labelW="7rem" />
+  {(() => { const cents = [...new Set(dist.filter((d) => d.cent).map((d) => d.cent))].sort((a, b) => a - b).filter((c) => dist.filter((d) => d.cent === c).length >= 3); return cents.length >= 2 && (
+  <div class="table-box"><table class="stat-table">
+    <thead><tr><th>sňatků ve století</th><th>párů</th><th>polovina do</th></tr></thead>
+    <tbody>{cents.map((c) => { const a = dist.filter((d) => d.cent === c); return <tr><td>{CENT(c)}</td><td>{a.length}</td><td>{medianCs(a.map((d) => d.km))} km</td></tr>; })}</tbody>
+  </table></div>); })()}
+  <p class="small">Nejdál: {[...dist].sort((a, b) => b.km - a.km).slice(0, 3).map((d, i) => <>{i > 0 && ', '}<PersonLink slug={d.father.slug} /> a <PersonLink slug={d.mother.slug} /> ({d.a.name} – {d.b.name}, {Math.round(d.km)} km)</>)}.</p>
   </>}
 
   {show.kdy && <>
@@ -103,6 +141,10 @@ const toc = [
   <h2 id="rodice">Věk rodičů při narození dítěte</h2>
   <p>Kolik bylo otci a matce, když se narodil ten z jejich dětí, který je naším předkem (známe {parentAge.M.length} otců a {parentAge.F.length} matek). Průměr otců {cs(avg(parentAge.M.map((r) => r.age)))} let, matek {cs(avg(parentAge.F.map((r) => r.age)))} let. Nemusí to být první dítě.</p>
   <Hist rows={buckets(parentAge, 15, 55, 5)} series={SER_MF} />
+  {Object.keys(parentCent).length >= 2 && <div class="table-box"><table class="stat-table">
+    <thead><tr><th>dítě narozeno v</th><th>průměrný věk otce</th><th>průměrný věk matky</th></tr></thead>
+    <tbody>{Object.keys(parentCent).sort((a, b) => a - b).map((c) => <tr><td>{CENT(c)}</td><td>{parentCent[c].M.length >= 3 ? `${cs(avg(parentCent[c].M))} (${parentCent[c].M.length})` : '–'}</td><td>{parentCent[c].F.length >= 3 ? `${cs(avg(parentCent[c].F))} (${parentCent[c].F.length})` : '–'}</td></tr>)}</tbody>
+  </table></div>}
   <p class="small">Nejmladší rodiče: {parentExt.low.map((r, i) => <>{i > 0 && ', '}<PersonLink slug={r.p.slug} /> ({r.age})</>)}. Nejstarší: {parentExt.high.map((r, i) => <>{i > 0 && ', '}<PersonLink slug={r.p.slug} /> ({r.age})</>)}.</p>
   </>}
 
@@ -110,6 +152,9 @@ const toc = [
   <h2 id="deti">Děti v rodině</h2>
   <p>U {kids.length} rodin předků známe z rejstříků aspoň dvě děti – průměrně {cs(avg(kids.map((k) => k.n)))} dítěte na rodinu. Skutečně jich bylo víc: známe jen ty, které jsme potkali v rejstřících, a mrtvě narozené nebo hned zemřelé děti se do nich často nedostaly.</p>
   <Hist rows={kidsRows} />
+  {bigFam.length >= 3 && <>
+  <p>Nejpočetnější známé rodiny: {bigFam.slice(0, 5).map((r, i) => <>{i > 0 && '; '}<PersonLink slug={r.p.slug} />{r.partner && <> a <PersonLink slug={r.partner.slug} /></>} ({r.n} {r.n >= 5 ? 'dětí' : 'děti'})</>)}. Aspoň 8 dětí mělo {bigFam.filter((r) => r.n >= 8).length} rodin.</p>
+  </>}
   </>}
 
   {show.zivot && <>

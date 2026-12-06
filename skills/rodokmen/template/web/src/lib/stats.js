@@ -123,7 +123,7 @@ export function parentAge() {
       const pb = lifeYears(par).b;
       if (pb === null) continue;
       const a = cb - pb;
-      if (a >= 14 && a <= 70) rows[sex].push({ age: a, p: par });
+      if (a >= 14 && a <= 70) rows[sex].push({ age: a, p: par, cb });
     }
   }
   return rows;
@@ -212,4 +212,95 @@ export function knowledge(maxGen) {
     rows.push(row);
   }
   return rows;
+}
+
+// ---------- doplňky: století, povolání podle století, věkový rozdíl, vzdálenost sňatků ----------
+/** Století z roku (1800 patří do 18.). */
+export const stoleti = (y) => Math.floor((y - 1) / 100) + 1;
+export const median = (a) => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
+
+
+/** Počty osob v každé skupině povolání podle století narození (nebo úmrtí): { stol: [17, 18, …], rows: [{ name, byCent: {18: n}, total, people }] }. */
+export function professionsByCentury() {
+  const pr = professions();
+  const cent = (slug) => {
+    const ly = lifeYears(people[slug]);
+    const y = ly.b ?? ly.d;
+    return y === null ? null : stoleti(y);
+  };
+  const cs = new Set();
+  const rows = [];
+  for (const r of pr.rows) {
+    const byCent = {};
+    let total = 0;
+    for (const s of r.people) {
+      const c = cent(s);
+      if (c === null) continue;
+      byCent[c] = (byCent[c] || 0) + 1;
+      cs.add(c);
+      total++;
+    }
+    if (total >= 3) rows.push({ name: r.name, byCent, total, people: r.people });
+  }
+  const sorted = [...cs].sort((a, b) => a - b);
+  return { stol: sorted, rows, totals: Object.fromEntries(sorted.map((c) => [c, rows.reduce((t, r) => t + (r.byCent[c] || 0), 0)])) };
+}
+
+/** Rodiče podle století narození dítěte: průměrný věk otce a matky. */
+export function parentAgeByCentury() {
+  const pa = parentAge();
+  const out = {};
+  for (const [sex, arr] of [['M', pa.M], ['F', pa.F]]) {
+    for (const r of arr) {
+      const c = stoleti(r.cb);
+      (out[c] ??= { M: [], F: [] })[sex].push(r.age);
+    }
+  }
+  return out;
+}
+
+/** Největší rodiny: počet dětí z faktu „děti: …“ (i s jedním dítětem); vrací seřazeno od nejpočetnějších. */
+export function biggestFamilies() {
+  const rows = [];
+  const done = new Set();
+  for (const p of all) {
+    if (!ok(p) || done.has(p.slug)) continue;
+    for (const f of p.facts) {
+      const m = f.match(/děti[^:]*:\s*(.+)$/iu);
+      if (!m) continue;
+      const n = m[1].split(/,\s*/).filter((x) => /\d{4}/.test(x)).length;
+      if (n >= 1) { rows.push({ n, p, partner: people[p.spouse] }); if (p.spouse) done.add(p.spouse); break; }
+    }
+  }
+  return rows.sort((a, b) => b.n - a.n);
+}
+
+// ---------- vzdálenost rodných obcí ženicha a nevěsty ----------
+const mista = site.places.filter((pl) => !pl.hypothesis && pl.lat != null && pl.lon != null).map((pl) => ({ ...pl, rx: new RegExp(pl.re, 'i') }));
+/** Obec narození z faktu „* 11. 2. 1753 Lučiště (křest …)“ – první shoda s místy z mapy (jen z textu hned za datem). */
+function birthPlace(p) {
+  for (const f of p.facts) {
+    if (!/^\*/.test(f)) continue;
+    const t = f.replace(/^\*\s*(?:\(pokřtěn\)\s*)?(?:(?:před|po|asi|snad|kolem|≈)\s*)?(?:\d{1,2}\.\s*\d{1,2}\.\s*)?\d{4}\s*/i, '').slice(0, 60);
+    const hit = mista.find((pl) => pl.rx.test(t));
+    if (hit) return hit;
+  }
+  return null;
+}
+const km = (a, b) => {
+  const R = 6371, rad = (x) => (x * Math.PI) / 180;
+  const dLa = rad(b.lat - a.lat), dLo = rad(b.lon - a.lon);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+/** Páry, u nichž známe obec narození obou: { km, same, cent, father, mother, a, b }. */
+export function marriageDistances() {
+  const out = [];
+  for (const m of marriages()) {
+    const a = birthPlace(m.father), b = birthPlace(m.mother);
+    if (!a || !b) continue;
+    const y = m.date?.y ?? (lifeYears(m.father).b !== null ? lifeYears(m.father).b + 27 : null);
+    out.push({ km: a === b ? 0 : km(a, b), same: a === b, cent: y === null ? null : stoleti(y), father: m.father, mother: m.mother, a, b });
+  }
+  return out;
 }

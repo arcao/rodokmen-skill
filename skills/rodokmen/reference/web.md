@@ -22,7 +22,7 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
 
 ## Stránka Statistiky (volitelná)
 `/statistiky/`: čím se předci živili, věk při svatbě a při narození dítěte, kdy se brali, délka života, dědění jmen, rodové
-obce a domy, kolik předků v které generaci známe. Počítá se jen z doložených údajů, žijící osoby se nevyužívají
+obce a domy, kolik předků v které generaci známe. Dále tabulky podle století (povolání, věk rodičů), věkový rozdíl manželů, vzdálenost rodných obcí ženicha a nevěsty (vzdušnou čarou podle souřadnic z mapy; počítá se z faktu „* datum Obec“ a míst z `mista.json`) a největší rodiny. Počítá se jen z doložených údajů, žijící osoby se nevyužívají
 (stejné pravidlo jako u stránky Jména, `web/src/lib/zivoty.js`). Stránka **vznikne a v menu je jen tehdy**, když je
 v rodokmenu aspoň **15 zemřelých osob s doloženým rokem narození** (`MIN_OSOB` v `web/src/lib/stats.js`); jinak se
 nevygeneruje vůbec. Jednotlivé části (svatby, rodiče, děti, délka života, jména, obce) se ukážou, jen když mají aspoň
