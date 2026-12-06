@@ -4,9 +4,11 @@ Změny ve skillu rodokmen, nejnovější verze nahoře. Každá verze má na Git
 [vydání (Releases)](https://github.com/sarsonj/rodokmen-skill/releases) – kdo chce dostávat upozornění,
 dá v repozitáři **Watch → Custom → Releases**.
 
+Číslo **-N** na konci (např. 0.12.1-1) označuje vlastní úpravy tohoto forku nad původní verzí autora; ten číslo nemá.
+
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Nepublikováno
+## 0.12.1-1 – 6. 12. 2026
 
 **Statistiky** mají další části: jak se měla povolání po stoletích, věkový rozdíl manželů, jak daleko si předci brali
 partnera (vzdálenost rodných obcí, tabulka po stoletích), věk rodičů podle století a nejpočetnější rodiny. Části se
