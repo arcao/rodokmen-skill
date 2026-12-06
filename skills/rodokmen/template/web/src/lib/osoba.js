@@ -53,11 +53,16 @@ export function dumOsoby(slug) {
 const skupiny = sestavSkupiny(config?.povolani);
 export function povolani(p) {
   const { rows } = trid([{ slug: p.slug, facts: p.facts }], skupiny);
-  return rows.map((r) => {
+  const out = [];
+  for (const r of rows) {
     const f = p.facts.find((x) => !/^[*†×⚭]/.test(x) && r.rx.test(x));
-    const y = f?.match(/\b(1[4-9]\d\d)\b/)?.[1];
-    return y ? `${r.name.toLocaleLowerCase('cs')} (${y})` : r.name.toLocaleLowerCase('cs');
-  });
+    // zobrazí se slovo z faktu („učitel“), ne název celé skupiny; povolání bez skupiny má název podle textu
+    const slovo = (f && f.match(r.rx)?.[0]?.trim().toLocaleLowerCase('cs')) || r.name.toLocaleLowerCase('cs');
+    const y = f?.match(/(1[4-9]\d\d)/)?.[1];
+    const t = y ? `${slovo} (${y})` : slovo;
+    if (!out.includes(t)) out.push(t);
+  }
+  return out;
 }
 
 /** Časová osa života z faktů * † ×; věk podle narození. */
