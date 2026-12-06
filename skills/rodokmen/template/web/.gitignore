@@ -11,6 +11,7 @@ public/zdroje/
 public/podpisy/
 public/prihlaseni.html
 nginx.conf
+apache.htaccess
 netlify/edge-functions/
 cloudflare/worker.js
 wrangler.jsonc
