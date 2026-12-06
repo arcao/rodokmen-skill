@@ -3,6 +3,7 @@ import GithubSlugger from 'github-slugger';
 import { people, domy, config, dateKey, href } from './data.js';
 import { parseFact } from './zivoty.js';
 import { sestavSkupiny, trid } from './povolani.js';
+import fanSvg from '../generated/fan.svg?raw';
 
 const raw = (glob) => Object.values(glob)[0] ?? '';
 const zajRaw = raw(import.meta.glob('../generated/zajimavosti.md', { query: '?raw', import: 'default', eager: true }));
@@ -100,3 +101,7 @@ export function osaZivota(p, recs = []) {
   rows.sort((x, y) => x.key - y.key);
   return rows.length >= 2 ? rows : [];
 }
+
+/** Je osoba ve vějíři předků (ne každý hluboký předek nebo alias v něm je)? */
+const vevejiri = new Set([...fanSvg.matchAll(/<a href="\/osoba\/([^/"]+)\/"/g)].map((m) => m[1]));
+export const vVejiri = (slug) => vevejiri.has(slug);

@@ -206,3 +206,6 @@ main.full { max-width: none; padding: 0; }
 .card-link::after { content: '→'; position: absolute; top: 0.7rem; right: 0.9rem; font-size: 1.15rem; color: var(--accent); opacity: 0.55; transition: opacity 0.15s, transform 0.15s; }
 .card-link:hover::after { opacity: 1; transform: translateX(3px); }
 .card-link h3 { padding-right: 1.4rem; }
+.fan-od { padding: 0.4rem 1rem; border-bottom: 1px solid var(--line); background: var(--paper); }
+.fan-od[hidden] { display: none; }
+.fan-od strong { font: 1.1rem var(--serif); color: #3b2e22; margin-right: 0.5rem; }

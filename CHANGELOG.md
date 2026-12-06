@@ -8,6 +8,14 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 0.12.1-3 – 6. 12. 2026
+
+**Vějíř od osoby:** na stránce každé osoby, která je ve vějíři, je tlačítko **◔ ve vějíři**. Otevře `/vejir/?od=<osoba>` –
+vějíř, v jehož středu je ta osoba a kolem ní její předci (až 14 generací), s odkazem „zpět na celý rodokmen“.
+Kreslí se přímo v prohlížeči (`web/src/lib/fan-od.js` z malého souboru `fan_data.json`, který vyrobí `npm run data`),
+takže se negenerují žádné další obrázky. Políčka mají šířku podle toho, kolik místa potřebují jejich předci;
+barvy rodů zůstávají jako v celém vějíři.
+
 ## 0.12.1-2 – 6. 12. 2026
 
 **Stránka osoby** je bohatší: řádek **Povolání**, odznak **domu** (čp., kde žilo víc předků), **poznámky** sbalené do rozbalovátka,

@@ -64,7 +64,9 @@ def record_rows():
 
 def strip_comments(md):
     """Poznámky <!-- … --> v markdownu jsou pro Clauda, ne pro web."""
-    return re.sub(r"<!--.*?-->\n?", "", md, flags=re.S)
+    md = re.sub(r"<!--.*?-->\n?", "", md.replace("\r\n", "\n"), flags=re.S)
+    # prázdný řádek uvnitř tabulky (mezi |…| řádky) by tabulku v markdownu ukončil – zbytek by byl jeden odstavec
+    return re.sub(r"(?m)^(\|.*\|)[ \t]*\n(?:[ \t]*\n)+(?=\|)", r"\1\n", md)
 
 
 def slugify(text):
@@ -113,7 +115,7 @@ def relation(k):
     base = "dědeček" if male else "babička"
     if g <= 5:
         return "pra" * (g - 2) + base
-    return f"{'předek' if male else 'předkyně'} v {g}. generaci ({'pra' * (g - 2)}{base})"
+    return f"{'předek' if male else 'předkyně'} v {g + 1}. generaci ({'pra' * (g - 2)}{base})"
 
 
 def placeholder(p):

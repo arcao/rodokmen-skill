@@ -255,6 +255,14 @@ if WEB:
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="{FONT}" class="fan">'
         f'<defs>{"".join(defs)}</defs>{"".join(paths)}{"".join(texts)}<g class="fan-links">{"".join(links)}</g></svg>')
     print(OUT, len(links), "odkazů")
+    # data pro vějíř od osoby (kreslí ho v prohlížeči web/src/lib/fan-od.js): číslo → jméno, roky, stav, odkaz, kolikrát je ve stromě
+    pocet = {}
+    for _k, _h in HREFS.items():
+        pocet[_h] = pocet.get(_h, 0) + 1
+    lidi = {str(_k): {"n": _p["n"], "y": years(_p.get("y")), "st": _p.get("st") or "", "h": HREFS.get(_k, ""), "t": pocet.get(HREFS.get(_k), 1)}
+            for _k, _p in sorted(P.items())}
+    json.dump({"people": lidi, "lines": {str(_k): _v[0] for _k, _v in LINES.items()}},
+              open(os.path.join(os.path.dirname(OUT), "fan_data.json"), "w", encoding="utf-8", newline="\n"), ensure_ascii=False)
     sys.exit(0)
 os.makedirs(OUT, exist_ok=True)
 svg_path = os.path.join(OUT, "rodokmen_vejir.svg")

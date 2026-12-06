@@ -17,17 +17,32 @@ const names = [...new Set(Object.values(people).filter((p) => p.k > 1).map((p) =
       <button type="button" data-z="0.667" aria-label="Oddálit">−</button>
       <button type="button" data-z="0">Celý</button>
     </span>
-    <span class="small muted fan-hint">Kolečkem myši přibližujte, tažením posouvejte, klepnutím na jméno otevřete stránku.</span>
+    <span class="small muted fan-hint">Kolečkem myši přibližujte, tažením posouvejte, klepnutím na jméno otevřete stránku (na stránce osoby je tlačítko „ve vějíři“ – vějíř od ní).</span>
   </div>
+  <div class="fan-od" hidden>Vějíř od: <strong class="fan-od-jmeno"></strong> <a class="fan-od-zpet" href="/vejir/">← zpět na celý rodokmen</a></div>
   <div class="fan-stage" set:html={fan} />
 
   <script>
+    import { vejirOd } from '../lib/fan-od.js';
+    import fanData from '../generated/fan_data.json';
     const stage = document.querySelector<HTMLElement>('.fan-stage')!;
-    const svg = stage.querySelector('svg')!;
-    const full = svg.viewBox.baseVal;
-    const home = { x: full.x, y: full.y, w: full.width, h: full.height };
+    let svg = stage.querySelector('svg')!;
+    let home = { x: 0, y: 0, w: 0, h: 0 };
     let vb = { ...home };
-    const apply = () => svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+    const nastav = () => {
+      svg = stage.querySelector('svg')!;
+      const full = svg.viewBox.baseVal;
+      home = { x: full.x, y: full.y, w: full.width, h: full.height };
+      vb = { ...home };
+    };
+    nastav();
+    // texty hlubokých generací se při oddálení vypínají (písmo by bylo pod 3 px) – jen ve vějíři od osoby
+    const apply = () => {
+      svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+      const r = svg.getBoundingClientRect();
+      const sc = Math.min(r.width / vb.w, r.height / vb.h);
+      svg.querySelectorAll<SVGGElement>('.fan-t').forEach((g) => { g.style.display = Number(g.dataset.f) * sc >= 3 ? '' : 'none'; });
+    };
     const toSvg = (cx: number, cy: number) => {
       const r = svg.getBoundingClientRect();
       const s = Math.max(vb.w / r.width, vb.h / r.height);
@@ -83,18 +98,35 @@ const names = [...new Set(Object.values(people).filter((p) => p.k > 1).map((p) =
 
     // search: zoom to the ancestor's segment and highlight it
     const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    document.querySelector('.fan-search')!.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const q = norm((e.currentTarget as HTMLFormElement).querySelector('input')!.value.trim());
-      if (!q) return;
+    const show = (hits: SVGAElement[]) => {
       svg.querySelectorAll('.fan-links a.hit').forEach((a) => a.classList.remove('hit'));
-      const hits = [...svg.querySelectorAll<SVGAElement>('.fan-links a')].filter((a) => norm(a.querySelector('title')?.textContent ?? '').includes(q));
       if (!hits.length) return;
       hits.forEach((a) => a.classList.add('hit'));
       const bb = (hits[0].lastElementChild as SVGGraphicsElement).getBBox();
       const w = Math.max(bb.width, bb.height) * 7;
       vb = { x: bb.x + bb.width / 2 - w / 2, y: bb.y + bb.height / 2 - w / 2, w, h: w };
       apply();
+    };
+    document.querySelector('.fan-search')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = norm((e.currentTarget as HTMLFormElement).querySelector('input')!.value.trim());
+      if (!q) return;
+      show([...svg.querySelectorAll<SVGAElement>('.fan-links a')].filter((a) => norm(a.querySelector('title')?.textContent ?? '').includes(q)));
     });
+    // /vejir/?od=<slug>: vějíř, v jehož středu je ta osoba (kreslí se tady v prohlížeči z fan_data.json)
+    const od = new URLSearchParams(location.search).get('od');
+    if (od) {
+      const cislo = Object.entries(fanData.people).filter(([, p]) => (p as { h: string }).h === `/osoba/${od}/`).map(([k]) => Number(k)).sort((x, y) => x - y)[0];
+      if (cislo > 1) {
+        stage.innerHTML = vejirOd(fanData.people, cislo, fanData.lines);
+        nastav();
+        const p = (fanData.people as Record<string, { n: string; y: string }>)[cislo];
+        const lista = document.querySelector<HTMLElement>('.fan-od')!;
+        lista.querySelector('.fan-od-jmeno')!.textContent = `${p.n} ${p.y}`.trim();
+        lista.hidden = false;
+        document.title = `Vějíř od: ${p.n}`;
+        apply();
+      }
+    }
   </script>
 </Base>

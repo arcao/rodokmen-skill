@@ -4,7 +4,7 @@ import PersonLink from '../../components/PersonLink.astro';
 import Record from '../../components/Record.astro';
 import Pedigree from '../../components/Pedigree.astro';
 import MobileTree from '../../components/MobileTree.astro';
-import { zmínky, dumOsoby, povolani, osaZivota } from '../../lib/osoba.js';
+import { zmínky, dumOsoby, povolani, osaZivota, vVejiri } from '../../lib/osoba.js';
 import { people, families, lineByK, records, dateKey, href, statusClass, podpisy as vsechnyPodpisy } from '../../lib/data.js';
 
 export function getStaticPaths() {
@@ -31,6 +31,7 @@ const podpisy = vsechnyPodpisy.filter((x) => x.osoba === p.slug).sort((a, b) => 
     {line && <a class="chip" href={href.line(line.slug)}><span class="dot" style={`background:${line.color}`}></span>rod {line.name}</a>}
     <span class={`chip ${statusClass(p.st)}`}>{p.status}</span>
     {dum && <a class="chip" href={dum.href} title="Dům, kde žilo víc předků">⌂ {dum.label}</a>}
+    {p.k > 1 && vVejiri(p.slug) && <a class="chip fan-chip" href={`/vejir/?od=${p.slug}`} title="Ukázat v celém vějíři předků">◔ ve vějíři</a>}
   </div>
   {prof.length > 0 && <p class="prof-line"><span class="muted">Povolání:</span> {prof.join(', ')}</p>}
 
