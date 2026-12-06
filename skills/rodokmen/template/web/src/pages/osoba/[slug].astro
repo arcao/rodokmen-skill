@@ -16,7 +16,7 @@ const recs = [...new Set(p.records)].filter((r) => records[r]).sort((a, b) => da
 const path = [...p.path].reverse().filter(Boolean);
 const dum = dumOsoby(p.slug);
 const prof = povolani(p);
-const osa = osaZivota(p);
+const osa = osaZivota(p, recs.map((r) => records[r]));
 const zm = zmínky(p.slug);
 const podpisy = vsechnyPodpisy.filter((x) => x.osoba === p.slug).sort((a, b) => a.rok - b.rok);
 ---
@@ -49,9 +49,9 @@ const podpisy = vsechnyPodpisy.filter((x) => x.osoba === p.slug).sort((a, b) => 
       <h2>Život</h2>
       <ol class="osa">{osa.map((e) => (
         <li><span class="osa-rok">{e.rok}</span><span class="osa-znak" title={e.stitek}>{e.znak}</span>
-          <span class="osa-text"><span>{e.text}</span><span class="osa-meta">{e.stitek}{e.vek !== null && <> · <b>{e.odh ? 'asi ' : ''}{e.vek} let</b></>}</span></span></li>
+          <span class="osa-text">{e.href ? <a href={e.href}>{e.text}</a> : <span>{e.text}</span>}<span class="osa-meta">{e.stitek}{e.meta && <> · {e.meta}</>}{e.vek !== null && e.vek !== undefined && <> · <b>{e.odh ? 'asi ' : ''}{e.vek} {e.vek === 1 ? 'rok' : e.vek >= 2 && e.vek <= 4 ? 'roky' : 'let'}</b></>}</span></span></li>
       ))}</ol>
-      <p class="small muted">Sestaveno z faktů u osoby; věk podle narození. Údaje bez vlastního zápisu jsou od rodiny nebo z jiných zápisů.</p>
+      <p class="small muted">Sestaveno ze zápisů, které u osoby citujeme (i zápisy dětí a sourozenců), a z dalších údajů; věk podle narození. Řádky bez odkazu jsou z údajů od rodiny nebo z jiných zápisů – vlastní zápis k nim zatím nemáme.</p>
     </>
   )}
 

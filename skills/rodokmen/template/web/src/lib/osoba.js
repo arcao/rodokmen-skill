@@ -1,6 +1,6 @@
 // Doplňky stránky osoby: povolání, dům, časová osa života, zajímavosti a příběh, které osobu zmiňují.
 import GithubSlugger from 'github-slugger';
-import { people, domy, config } from './data.js';
+import { people, domy, config, dateKey, href } from './data.js';
 import { parseFact } from './zivoty.js';
 import { sestavSkupiny, trid } from './povolani.js';
 
@@ -68,22 +68,35 @@ export function povolani(p) {
   return out;
 }
 
-/** Časová osa života z faktů * † ×; věk podle narození. */
-export function osaZivota(p) {
-  const ev = [];
+/**
+ * Časová osa života: zápisy z matrik (s odkazem na zápis; i zápisy dětí a sourozenců) a fakty * † ×, které žádný zápis
+ * nepokrývá (stejný druh a rok). Věk podle narození.
+ */
+const druhy = { N: ['*', 'křest'], O: ['×', 'sňatek'], Z: ['†', 'úmrtí'], S: ['⌂', 'sčítání'], J: ['•', 'jiné'], I: ['•', 'jiné'] };
+export function osaZivota(p, recs = []) {
+  const rok = (d) => +((d || '').match(/\d{4}/) || [0])[0];
+  const fakty = [];
   for (const f of p.facts) {
     const r = parseFact(f);
-    if (!r) continue;
-    ev.push({ r, text: f.replace(/^\d\.\s*(?=[×⚭])/, '').replace(/^[*†×⚭]\s*/, '') });
+    if (r) fakty.push({ r, text: f.replace(/^\d\.\s*(?=[×⚭])/, '').replace(/^[*†×⚭]\s*/, '') });
   }
-  const b = ev.find((e) => e.r.t === 'b')?.r.y;
-  const znak = { b: '*', d: '†', m: '×' };
-  const stitek = { b: 'narození', d: 'úmrtí', m: 'sňatek' };
-  const rows = ev.map((e) => ({
-    key: e.r.y * 10000 + (e.r.m ?? 0) * 100 + (e.r.d ?? 0),
-    rok: e.r.y, znak: znak[e.r.t], stitek: stitek[e.r.t], text: e.text,
-    vek: e.r.t !== 'b' && b && e.r.y >= b ? e.r.y - b : null,
-    odh: e.r.approx || e.r.before || e.r.uncertain,
-  })).sort((x, y) => x.key - y.key);
+  const narozeni = fakty.find((e) => e.r.t === 'b')?.r.y;
+  const znakFaktu = { b: 'N', d: 'Z', m: 'O' };
+  const rows = [];
+  for (const r of recs) {
+    const y = rok(r.date);
+    if (!y) continue;
+    const [znak, stitek] = druhy[r.kind] ?? druhy.J;
+    rows.push({ key: dateKey(r.date), rok: y, znak, stitek, text: r.title, href: href.record(r.key), meta: r.date, druh: r.kind });
+  }
+  for (const e of fakty) {
+    const druh = znakFaktu[e.r.t];
+    if (rows.some((x) => x.druh === druh && x.rok === e.r.y)) continue;   // zápis tohoto druhu a roku už na ose je
+    const [znak, stitek] = druhy[druh];
+    rows.push({ key: e.r.y * 10000 + (e.r.m ?? 0) * 100 + (e.r.d ?? 0), rok: e.r.y, znak, stitek: e.r.t === 'b' ? 'narození' : stitek, text: e.text, odh: e.r.approx || e.r.before || e.r.uncertain, druh });
+  }
+  const b = narozeni ?? rows.find((x) => x.druh === 'N' && /^Křest /.test(x.text) && x.href && p.records.includes(x.href.split('/')[2]))?.rok;
+  for (const x of rows) x.vek = x.druh !== 'N' || x !== rows.find((y) => y.druh === 'N' && y.rok === b) ? (b && x.rok >= b && !(x.druh === 'N' && x.rok === b) ? x.rok - b : null) : null;
+  rows.sort((x, y) => x.key - y.key);
   return rows.length >= 2 ? rows : [];
 }
