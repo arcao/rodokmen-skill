@@ -8,6 +8,13 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 0.12.1-2 – 6. 12. 2026
+
+**Stránka osoby** je bohatší: řádek **Povolání**, odznak **domu** (čp., kde žilo víc předků), **poznámky** sbalené do rozbalovátka,
+zajímavosti, které osobu otevírají (první odkaz na ni), s odkazy „Zmínka také v…“ na ostatní zajímavosti a Příběh
+a časová osa **Život** (narození, sňatky, úmrtí s věkem). Vše se bere z dat, která už projekt má (fakty, `zajimavosti.md`,
+`domy.json`), nic dalšího se nezapisuje.
+
 ## 0.12.1-1 – 6. 12. 2026
 
 **Statistiky** mají další části: jak se měla povolání po stoletích, věkový rozdíl manželů, jak daleko si předci brali
@@ -75,7 +82,7 @@ v prohlížeči** – delší pauzy, opatrný limit MZA a žádné obcházení b
 - SOA Třeboň: nové podmínky použití a postup, jak s nimi pracovat; FamilySearch jako jiná cesta ke knihám Třeboně;
   fara malé obce v „Historické údaje“; oprava souřadnic přiblížení v Claude in Chrome (#258).
 
-## Nepublikováno
+## 0.12.1-2 – 6. 12. 2026
 
 **Změny**
 - Soukromí: citlivé údaje o zemřelých (příčina smrti, nemoci, nemanželský původ…) už se neřeší a smí na web bez ptaní;

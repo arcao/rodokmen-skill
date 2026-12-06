@@ -4,6 +4,7 @@ import PersonLink from '../../components/PersonLink.astro';
 import Record from '../../components/Record.astro';
 import Pedigree from '../../components/Pedigree.astro';
 import MobileTree from '../../components/MobileTree.astro';
+import { zmínky, dumOsoby, povolani, osaZivota } from '../../lib/osoba.js';
 import { people, families, lineByK, records, dateKey, href, statusClass, podpisy as vsechnyPodpisy } from '../../lib/data.js';
 
 export function getStaticPaths() {
@@ -13,6 +14,10 @@ const p = people[Astro.params.slug];
 const line = p.line ? lineByK[p.line] : null;
 const recs = [...new Set(p.records)].filter((r) => records[r]).sort((a, b) => dateKey(records[a].date) - dateKey(records[b].date));
 const path = [...p.path].reverse().filter(Boolean);
+const dum = dumOsoby(p.slug);
+const prof = povolani(p);
+const osa = osaZivota(p);
+const zm = zmínky(p.slug);
 const podpisy = vsechnyPodpisy.filter((x) => x.osoba === p.slug).sort((a, b) => a.rok - b.rok);
 ---
 <Base title={p.name} description={`${p.name} ${p.years} – ${p.rel}`}>
@@ -25,14 +30,30 @@ const podpisy = vsechnyPodpisy.filter((x) => x.osoba === p.slug).sort((a, b) => 
     <span class="chip">{p.rel}</span>
     {line && <a class="chip" href={href.line(line.slug)}><span class="dot" style={`background:${line.color}`}></span>rod {line.name}</a>}
     <span class={`chip ${statusClass(p.st)}`}>{p.status}</span>
+    {dum && <a class="chip" href={dum.href} title="Dům, kde žilo víc předků">⌂ {dum.label}</a>}
   </div>
+  {prof.length > 0 && <p class="prof-line"><span class="muted">Povolání:</span> {prof.join(', ')}</p>}
 
   {p.also.length > 0 && (
     <p class="note">V rodokmenu dvakrát – pedigree collapse: je předkem přes {p.children.map((c, i) => <>{i > 0 && ' i přes '}<PersonLink slug={c} /></>)}.
       Podruhé jako {p.also.map((a) => a.rel).join(', ')}.</p>
   )}
   {p.facts.length > 0 && <ul class="facts">{p.facts.map((f) => <li>{f}</li>)}</ul>}
-  {p.note && <p class="note">{p.note}</p>}
+  {p.note && <details class="poznamky"><summary>Poznámky</summary><p class="note">{p.note}</p></details>}
+
+  {zm.own.map((z) => <section class="osoba-pribeh"><h2>{z.title}</h2><div class="prose" set:html={z.html} /></section>)}
+  {zm.other.length > 0 && <p class="small muted">Zmínka také v: {zm.other.map((z, i) => <>{i > 0 && ', '}<a href={z.href}>{z.title}</a></>)}</p>}
+
+  {osa.length > 0 && (
+    <>
+      <h2>Život</h2>
+      <ol class="osa">{osa.map((e) => (
+        <li><span class="osa-rok">{e.rok}</span><span class="osa-znak" title={e.stitek}>{e.znak}</span>
+          <span class="osa-text"><span>{e.text}</span><span class="osa-meta">{e.stitek}{e.vek !== null && <> · <b>{e.odh ? 'asi ' : ''}{e.vek} let</b></>}</span></span></li>
+      ))}</ol>
+      <p class="small muted">Sestaveno z faktů u osoby; věk podle narození. Údaje bez vlastního zápisu jsou od rodiny nebo z jiných zápisů.</p>
+    </>
+  )}
 
   <h2>Rodina</h2>
   <div class="grid2">
@@ -90,3 +111,19 @@ const podpisy = vsechnyPodpisy.filter((x) => x.osoba === p.slug).sort((a, b) => 
   {recs.length ? <div class="recs">{recs.map((r) => <Record id={r} showPeople exclude={p.slug} />)}</div>
     : <p class="muted">K této osobě zatím nemáme vlastní matriční zápis – údaje pocházejí ze zápisů jejích dětí{p.st === 'fam' ? ' nebo od rodiny' : ''}.</p>}
 </Base>
+
+<style>
+  .osa { margin: .6rem 0 .4rem; padding: 0; list-style: none; }
+  .osa li { display: grid; grid-template-columns: 3.2rem 1.6rem 1fr; align-items: baseline; padding: .2rem 0 .5rem; position: relative; }
+  .osa li::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(4rem - 1px); border-left: 2px solid var(--line); }
+  .osa li:first-child::before { top: .7rem; }
+  .osa li:last-child::before { bottom: auto; height: .7rem; }
+  .osa-rok { text-align: right; font-variant-numeric: tabular-nums; padding-right: .4rem; font-weight: 600; }
+  .osa-znak { position: relative; z-index: 1; justify-self: center; width: 1.4rem; height: 1.4rem; line-height: 1.4rem; text-align: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: .9rem; font-weight: 700; }
+  .osa-text { padding-left: .4rem; overflow-wrap: anywhere; }
+  .osa-meta { display: block; color: var(--muted); font-size: .88rem; }
+  .poznamky { margin: .6rem 0 1rem; }
+  .poznamky summary { cursor: pointer; color: var(--accent); font-size: .95rem; font-weight: 600; }
+  .poznamky summary:hover { text-decoration: underline; }
+  .poznamky .note { margin-top: .4rem; }
+</style>
