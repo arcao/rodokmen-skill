@@ -1,6 +1,6 @@
 // Test třídění povolání pro stránku Statistiky (vymyšlené osoby a povolání, žádná skutečná data).
 // Z kořene repozitáře:  node tests/povolani/test_povolani.mjs
-import { sestavSkupiny, trid, pocetSlov, SKUPINY } from '../../skills/rodokmen/template/web/src/lib/povolani.js';
+import { sestavSkupiny, trid, pocetSlov, SKUPINY, vlastniText } from '../../skills/rodokmen/template/web/src/lib/povolani.js';
 
 let chyby = 0;
 const ma = (nazev, ok, detail = '') => { if (!ok) chyby++; console.log((ok ? 'OK   ' : 'CHYBA ') + nazev + (ok ? '' : '\n    ' + detail)); };
@@ -24,7 +24,8 @@ const PRIKLADY = [
   ['kovář', 'Kováři'], ['Hufschmied', 'Kováři'], ['faber ferrarius', 'Kováři'], ['faber', 'Kováři'],
   ['tkadlec', 'Tkalci'], ['Leinweber', 'Tkalci'], ['textor', 'Tkalci'],
   ['krejčí', 'Krejčí'], ['Schneider', 'Krejčí'], ['sartor', 'Krejčí'],
-  ['švec', 'Ševci'], ['Schuhmacher', 'Ševci'], ['sutor', 'Ševci'],
+  ['švec', 'Ševci'], ['obuvník', 'Ševci'], ['Schuhmacher', 'Ševci'], ['sutor', 'Ševci'],
+  ['gazarius', 'Chalupníci'], ['fotograf', 'Ostatní'], ['elektrikář', 'Ostatní'],
   ['mlynář', 'Mlynáři'], ['Müller', 'Mlynáři'], ['molitor', 'Mlynáři'],
   ['zedník', 'Kameníci'], ['Maurer', 'Kameníci'], ['murarius', 'Kameníci'],
   ['truhlář', 'Tesaři'], ['Zimmermann', 'Tesaři'], ['faber lignarius', 'Tesaři'],
@@ -91,6 +92,33 @@ ma('„faber lignarius“ není mezi kováři', !skup(kam, 'faber lignarius').in
   const g0 = sestavSkupiny();
   ma('bez konfigurace platí výchozí skupiny', g0.length === SKUPINY.length && sestavSkupiny({}).length === SKUPINY.length);
   ma('sestavSkupiny nemění výchozí seznam', SKUPINY.find((s) => s.nazev === 'Mlynáři').slova.cs.every((x) => x !== 'moučník'));
+}
+
+// 5. povolání jiných lidí ve faktu se osobě nepřipisuje; povolání ve faktu o úmrtí se počítá
+{
+  const osoby = [
+    { slug: 'zemrel', facts: ['† 28. 8. 1778 Ves č. 23, sedlák (zapsáno 68 let)'] },
+    { slug: 'vdova', facts: ['† 6. 7. 1820 Ves č. 23, 63 let, souchotiny (vdova po sedlákovi Janu)'] },
+    { slug: 'citace', facts: ['v zápisech „Magdalena, Tochter des Johann Bauers Nro 47“ (1810)'] },
+    { slug: 'snatek', facts: ['1. × Jan Novák, rychtář (1716), † před 1718'] },
+    { slug: 'manzelka', facts: ['1651 v obci, žena podruha a tkadlece Jakuba, 18 let', '1700 manželka mlynáře Jana'] },
+    { slug: 'deti', facts: ['Žofie (* 9. 1. 1712) je v rejstříku chybně; Augustin (* 8. 3. 1714) se stal farářem'] },
+    { slug: 'skola', facts: ['elektrikář; 5 tříd obecné a 3 měšťanské školy'] },
+    { slug: 'podruh', facts: ['1651 nádeník v obci (podruhem u Jana Nováka, sedláka), 28 let'] },
+    { slug: 'hostitel', facts: ['1651 podruh a tkadlec v obci (v domě sedláka Matěje), 20 let'] },
+  ];
+  const r = trid(osoby, sestavSkupiny());
+  const sk = (slug) => r.rows.filter((x) => x.people.includes(slug)).map((x) => x.name.split(',')[0].split(' ')[0]);
+  ma('povolání ve faktu o úmrtí se počítá (sedlák)', sk('zemrel').join() === 'Sedláci', sk('zemrel').join());
+  ma('„vdova po sedlákovi“ není sedlák', sk('vdova').length === 0, sk('vdova').join());
+  ma('povolání v citaci (otcovo) se nepočítá', sk('citace').length === 0, sk('citace').join());
+  ma('povolání manžela za „×“ se nepočítá', sk('snatek').length === 0, sk('snatek').join());
+  ma('„manželka mlynáře“ uprostřed faktu se nepočítá', !sk('manzelka').includes('Mlynáři'), sk('manzelka').join());
+  ma('fakt o dětech („(* …)“) se nepočítá', sk('deti').length === 0, sk('deti').join());
+  ma('„měšťanská škola“ není měšťan; elektrikář se pozná', sk('skola').join() === 'Ostatní', sk('skola').join());
+  ma('nádeník u sedláka: jen nádeník', sk('podruh').join() === 'Podruzi', sk('podruh').join());
+  ma('tkadlec v domě sedláka: podruh a tkadlec, ne sedlák', !sk('hostitel').includes('Sedláci') && sk('hostitel').includes('Tkalci'), sk('hostitel').join());
+  ma('vlastniText: fakt o narození je prázdný', vlastniText('* 1. 1. 1800 Ves, syn sedláka') === '');
 }
 
 const n = pocetSlov();
