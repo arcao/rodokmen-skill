@@ -37,7 +37,7 @@ export const SKUPINY = [
   { nazev: 'Chalupníci, domkáři, zahradníci (drobní držitelé)', slova: w(
     ['chalupník', 'domkář', 'čtvrtláník', 'půlláník', 'zahradník', 'zahrádkář', 'zahradnick'],
     ['häusler', 'kleinhäusler', 'chalupner', 'gärtner', 'kleinbauer', 'halbbauer', 'viertelbauer', 'viertellehner', 'halblehner', 'gaertner'],
-    ['hortulanus', 'casarius']) },
+    ['hortulanus', 'casarius', 'gazarius', 'gazuarius']) },
   { nazev: 'Podruzi, nádeníci, čeleď a služebnictvo', slova: w(
     ['podruh', 'podruž', 'nádeník', 'čeledín', 'čeleď', 'služebn', 'služka', 'sluha', 'děvečka', 'pacholek', 'hospodyně', 'kuchařka', 'chůva', 'pradlena', 'posluhovačk', 'chovanec'],
     ['tagelöhner', 'taglöhner', 'inwohner', 'inmann', 'inlieger', 'dienstbote', 'dienstknecht', '*knecht', 'magd$', 'dienstmagd', 'dienstmädchen', 'hausgenoss', 'einwohner', 'köchin', 'kinderfrau', 'wäscherin', 'haushälterin'],
@@ -59,7 +59,7 @@ export const SKUPINY = [
     ['*schneider', 'näherin', 'schneiderin'],
     ['sartor', 'sartrix']) },
   { nazev: 'Ševci, koželuzi a kožedělníci', slova: w(
-    ['švec', 'ševc', 'ševcovsk', 'koželuh', 'kožišník', 'sedlář', 'řemenář', 'rukavičkář', 'tobolář'],
+    ['švec', 'ševc', 'ševcovsk', 'obuvník', 'obuvnick', 'koželuh', 'kožišník', 'sedlář', 'řemenář', 'rukavičkář', 'tobolář'],
     ['schuster', 'schuhmacher', 'schuhmach', 'gerber', 'lederer', 'sattler', 'kürschner', 'riemer', 'schuhflicker'],
     ['sutor', 'coriarius', 'cerdo', 'pellio', 'sellarius', 'corrigiarius']) },
   { nazev: 'Mlynáři', slova: w(
@@ -83,8 +83,8 @@ export const SKUPINY = [
     ['*wirt$', 'wirtin$', 'gastwirt', 'schankwirt', 'schenker', 'kretschmer', 'brauer', 'bierbrauer', 'bräuer', 'branntweinbrenner', 'kaufmann', 'kaufleute', '*händler', 'krämer', 'hausierer', 'handelsmann'],
     ['caupo', 'cauponarius', 'tabernarius', 'propinator', 'braxator', 'cerevisiarius', 'mercator', 'institor', 'negotiator', 'caupona']) },
   { nazev: 'Ostatní řemesla (hrnčíři, sklenáři, hodináři, holiči, kominíci …)', slova: w(
-    ['hrnčíř', 'sklář', 'sklenář', 'hodinář', 'knihař', 'tiskař', 'malíř', 'holič', 'provazník', 'svíčkař', 'mydlář', 'kominík', 'kuchař', 'řemeslník', 'varhanář', 'zlatník', 'hudebník', 'muzikant'],
-    ['töpfer', 'hafner', 'glaser', 'glasmacher', 'uhrmacher', 'buchbinder', 'buchdrucker', 'seifensieder', 'seiler', 'rauchfangkehrer', 'kaminfeger', 'barbier', 'friseur', 'maler', 'goldschmied', 'musikant', 'musiker', 'handwerker'],
+    ['hrnčíř', 'sklář', 'sklenář', 'hodinář', 'knihař', 'tiskař', 'malíř', 'holič', 'provazník', 'svíčkař', 'mydlář', 'kominík', 'kuchař', 'řemeslník', 'varhanář', 'zlatník', 'hudebník', 'muzikant', 'fotograf', 'elektrikář', 'elektromontér'],
+    ['töpfer', 'hafner', 'glaser', 'glasmacher', 'uhrmacher', 'buchbinder', 'buchdrucker', 'seifensieder', 'seiler', 'rauchfangkehrer', 'kaminfeger', 'barbier', 'friseur', 'maler', 'goldschmied', 'musikant', 'musiker', 'handwerker', 'photograph', 'elektriker', 'elektromonteur'],
     ['figulus', 'vitrarius', 'horologiarius', 'bibliopegus', 'typographus', 'pictor', 'funarius', 'tonsor', 'cocus', 'artifex', 'musicus']) },
   { nazev: 'Vojáci a četníci', slova: w(
     ['voják', 'vojín', 'vojensk', 'pluk', 'důstojník', 'setník', 'četník', 'granátník', 'dragoun', 'husar', 'kanonýr', 'invalida', 'poručík'],
@@ -178,10 +178,27 @@ export const pocetSlov = () => ({
 /** Fakty, které nejsou povolání vlastní osoby (pomáhal, děti, rodina, svědek …). */
 export const notOwn = /^(pomáhal|v domácnosti|sloužil|manželka|syn|dcera|děti|vdova|vdovec|z |ze |otec|matka|bratr|sestra|nemanželsk|kmotr|svědek)/iu;
 
+// Části věty, které mluví o jiných lidech nebo o něčem, co povolání není – povolání v nich nepatří osobě:
+// citace z matriky („… Tochter des Bauers …“), sňatek (× Jan Beran, rychtář …), zmínka o příbuzném nebo hostiteli
+// (… manželka sedláka Jana, vdova po sedlákovi, podruhem u Jana, sedláka …) až do středníku, pomlčky nebo závorky.
+const CITACE = /„[^“”]*[“”]|"[^"]*"/gu;
+const SNATEK = /[×⚭][^;]*/gu;
+const PRIBUZNY = /(?<![\p{L}])(?:manžel\p{L}*|vdov\p{L}*|syn(?:a|em|ovi|ové|ů)?|dcer\p{L}*|otc\p{L}*|otec|matk\p{L}*|matce|bratr\p{L}*|sestr\p{L}*|kmotr\p{L}*|svěd\p{L}*|zeť|zet[ěi]\p{L}*|snach\p{L}*|tchán\p{L}*|tchyn\p{L}*|vnuk\p{L}*|vnučk\p{L}*|švagr\p{L}*|u|po|v domě)(?![\p{L}])[^;()–]*/giu;
+const NE_POVOLANI = /(?<![\p{L}])(?:měšťansk|obecn)\p{L}*\s+škol\p{L}*/giu;   // „měšťanská škola“ není měšťan
+/** Fakt o jiné osobě: obsahuje údaj o narození někoho dalšího, např. „Žofie (* 1712) …; Augustin (* 1714) se stal farářem“. */
+const CIZI_NAROZENI = /\(\s*\*\s*\d/u;
+
+/** Text faktu, ve kterém se hledá povolání osoby; prázdný řetězec, když fakt povolání osoby nenese. */
+export function vlastniText(f) {
+  const t = String(f || '').trim();
+  if (!t || /^[*×⚭]/u.test(t) || notOwn.test(t) || CIZI_NAROZENI.test(t)) return '';
+  return t.replace(CITACE, ' ').replace(SNATEK, ' ').replace(NE_POVOLANI, ' ').replace(PRIBUZNY, ' ');
+}
+
 /**
  * Rozdělení osob do skupin.
  * osoby: [{ slug, facts }] (jen zemřelé – žijící filtruje volající); skupiny: výstup sestavSkupiny().
- * Osoba se počítá ve všech skupinách, které sedí na některý její fakt. Když nesedí žádná, a osoba má fakt
+ * Osoba se počítá ve všech skupinách, které sedí na některý její fakt (jen na tu část faktu, která mluví o ní – viz vlastniText). Když nesedí žádná, a osoba má fakt
  * „povolání: …“, dostane povolání vlastní řádek podle textu (nikdy se neztratí).
  * Vrací { known, rows: [{ name, rx, people: [slug], own }] } seřazené podle počtu osob.
  */
@@ -190,7 +207,8 @@ export function trid(osoby, skupiny) {
   const base = rows.length;
   let known = 0;
   for (const p of osoby) {
-    const texts = (p.facts || []).filter((f) => !/^[*†×⚭]/.test(f) && !notOwn.test(f));
+    // povolání se hledá i ve faktu o úmrtí („† 1778 …, sedlák“), ne ve faktu o narození a sňatku
+    const texts = (p.facts || []).map(vlastniText).filter((f) => f.trim());
     if (!texts.length) continue;
     let hit = false;
     for (let i = 0; i < base; i++) {
